@@ -1,4 +1,4 @@
-const connected = location.protocol !== "file:";
+const connected = location.protocol !== "file:" && !location.hostname.endsWith(".github.io") && !document.querySelector('meta[name="kexu-demo"]');
 
 async function api(path, method = "GET", body, headers) {
   const options = { method, headers };

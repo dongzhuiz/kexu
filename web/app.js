@@ -1,6 +1,6 @@
 const main = document.querySelector("main");
 const modal = document.querySelector("#modal");
-const storageKey = "kexu.demo.v1";
+const storageKey = "kexu.pages.v2";
 const icons = {
   settings:"M4 6h3m4 0h9M4 12h9m4 0h3M4 18h3m4 0h9M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
   mark: "M4 11l6 6L21 5M5 17l5 5L21 11",
@@ -35,12 +35,14 @@ function assignment(course, title, offset, items, completed, source = "") {
     tasks:items.map(([name,requires,detail],index) => ({name,requires,detail,done:index < completed}))
   };
 }
+const sampleBrief = "作业通知：提交应用原型，至少展示两个关键页面，并准备一次课堂演示。";
+const sampleGuide = "报告模板：写明设计目标和测试结果。界面配色说明为选做。";
 function sampleReport(course) {
   return assignment(course,"应用原型展示",null,[
-    ["绘制原型",null,"展示两个关键页面。"],
-    ["准备演示",0,"选择一条用户操作路径。"],
-    ["整理设计报告",0,"记录设计目标与测试结果。"]
-  ],0,"模拟设计说明与评价表");
+    ["绘制两个关键页面",null,"作业通知要求至少展示两个关键页面。"],
+    ["准备课堂演示",0,"根据作业通知准备演示。建议选择一条用户操作路径。"],
+    ["整理设计报告",0,"报告模板要求记录设计目标与测试结果。"]
+  ],0,sampleBrief+" "+sampleGuide);
 }
 function initialState() {
   const app = sampleReport(0);
@@ -118,10 +120,13 @@ function home() {
   }).join("");
   const top = `<header><div class="brand"><i>${icon("mark")}</i><h1>课序</h1></div>
     <div class="line home-actions"><time class="clock"></time>
-      ${connected ? `<a class="dashboard-link" href="#/dashboard">${icon("chart")}智能体仪表盘 <small>${state.runs} 次运行</small></a><a href="#/settings" class="settings-link" aria-label="设置" title="设置">${icon("settings")}</a>` : ""}
+      ${connected ? `<a class="dashboard-link" href="#/dashboard">${icon("chart")}智能体仪表盘 <small>${state.runs} 次运行</small></a><a href="#/settings" class="settings-link" aria-label="设置" title="设置">${icon("settings")}</a>` : '<a class="dashboard-link" target="_blank" rel="noopener noreferrer" href="https://github.com/dongzhuiz/kexu">GitHub 源码 ↗</a>'}
     </div></header>`;
   if (connected && !state.courses.length) return top + welcome();
-  return top + `<section class="widgets">
+  return top + (connected ? "" : `<section class="panel demo-intro line">
+    <div><h2>把作业要求变成行动清单</h2>
+    <p class="hint">交互演示使用模拟材料，进度仅存在当前浏览器。完整 AI 分析需本地运行。</p></div>
+    <a class="primary" href="#/sample">体验任务拆解 ›</a></section>`) + `<section class="widgets">
       <div class="panel recommendations"><div class="line"><h2>今日推荐</h2>
         ${more ? '<button class="blue" id="another">换一批 ↻</button>' : ""}</div>
         ${budgetBar()}
@@ -222,11 +227,11 @@ function createPage(course) {
     <label for="title">作业名称</label><input id="title" required maxlength="80" placeholder="例如，期末项目">
     <label for="due">截止日期（选填）</label><input type="date" id="due">
     ${connected ? uploadForm() + '</form>' : `<label for="text">作业要求</label><textarea id="text" required placeholder="在这里粘贴文字，每行或每句生成一项任务"></textarea>
-    <p class="desc">原型仅在本地按句分条，暂未接入 AI 和附件解析。</p>
+    <p class="desc">演示版按句分条，内容保存在当前浏览器。请勿输入个人信息。</p>
     <button class="primary full">生成任务清单 ›</button>
     </form>
     <section class="panel"><h2>体验多文件拆解</h2>
-    <p class="hint">使用模拟课程的报告模板和评分表预设结果，生成一份独立的示例作业。</p>
+    <p class="hint">查看通知与模板，选择需要保存的预设任务。</p>
     <button class="blue full" id="demo">运行双文件演示 ›</button></section>`}`;
 }
 function addJob(job) {
@@ -235,26 +240,31 @@ function addJob(job) {
   location.hash = `/job/${id}`;
 }
 function runSample() {
-  const steps = ["读取报告模板","提取 10 项评分细则","核对两份材料","整理任务清单"];
-  modal.innerHTML = `<h2>双文件演示</h2><progress max="4" value="0"></progress><p></p>
-    <button class="blue full" id="cancel">取消</button>`;
-  modal.showModal();
-  const start = performance.now();
+  const job = sampleReport(0);
+  job.tasks.push({name:"补充界面配色说明",detail:"报告模板标明此项选做。",done:false});
+  main.innerHTML = header("任务拆解示例") + `
+    <section class="panel"><h2>两份模拟材料</h2><p class="hint">${sampleBrief}</p><p class="hint">${sampleGuide}</p></section>
+    <section class="panel"><h2>选择要保存的任务</h2>
+    <p class="hint">以下为预设拆解结果，未调用模型。可调整选择，保存后试试勾选进度。</p>
+    ${job.tasks.map((task,i)=>`<label class="row sample-option"><input type="checkbox" ${i===3 ? "" : "checked"}>
+    <span class="copy"><b>${task.name}${i===3 ? "（选做）" : ""}</b><small>${task.detail}</small></span></label>`).join("")}
+    <button class="primary full" id="sample-save"></button></section>`;
+  const checks = [...main.querySelectorAll(".sample-option input")];
+  const submit = main.querySelector("#sample-save");
   function update() {
-    const elapsed = performance.now()-start;
-    const step = Math.floor(elapsed/700);
-    if (step >= steps.length) {
-      modal.close();
-      addJob(sampleReport(0));
-      return;
-    }
-    modal.querySelector("progress").value = elapsed/700;
-    modal.querySelector("p").textContent = `${steps[step]} · 已用 ${(elapsed/1000).toFixed(1)} 秒`;
+    const count = checks.filter(box => box.checked).length;
+    submit.disabled = !count;
+    submit.textContent = count ? "保存为任务（" + count + "）" : "请先选择任务";
   }
+  checks.forEach(box => box.onchange = update);
   update();
-  const timer = setInterval(update,100);
-  modal.onclose = () => clearInterval(timer);
-  modal.querySelector("#cancel").onclick = () => modal.close();
+  submit.onclick = () => {
+    job.tasks = job.tasks.filter((_,i) => checks[i].checked);
+    if (!checks[0].checked) job.tasks.forEach(t => delete t.requires);
+    job.title += "（示例）";
+    job.due = dateKey()+3;
+    addJob(job);
+  };
 }
 function newCourse() {
   modal.innerHTML = `<form><h2>添加课程</h2><label for="name">课程名称</label>
@@ -308,7 +318,8 @@ function render() {
     index = ["job","dashboard","selfcheck"].includes(page) ? state.jobs.findIndex(job => job.id === id) : state.courseIds.indexOf(id);
   }
   document.body.className = "";
-  if (page === "calendar") main.innerHTML = calendar(value);
+  if (!connected && page === "sample") runSample();
+  else if (page === "calendar") main.innerHTML = calendar(value);
   else if (connected && page === "settings") settingsPage();
   else if (connected && page === "dashboard") {
     dashboardPage();
@@ -351,7 +362,7 @@ function render() {
       if (!state.courses.length) newCourse();
       return;
     }
-    document.querySelector("#demo").onclick = runSample;
+    document.querySelector("#demo").onclick = () => location.hash = "#/sample";
     document.querySelector("#create").onsubmit = event => {
       event.preventDefault();
       const text = document.querySelector("#text").value.trim();

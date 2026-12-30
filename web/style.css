@@ -395,3 +395,9 @@ button:disabled { opacity:.6; cursor:wait }
   .settings-link { width:44px; height:44px }
   .welcome { margin-top:20px }
 }
+.demo-intro { margin-bottom:20px; flex-wrap:wrap; gap:14px }
+.demo-intro .primary { font-size:15px; padding:12px 17px }
+.demo-intro .hint { margin-top:5px }
+.sample-option { cursor:pointer; font-weight:400; margin:0 }
+.sample-option input { width:21px; height:21px; flex:none; accent-color:var(--blue); margin:0; padding:0 }
+@media(max-width:600px) { .demo-intro .primary { width:100% } }
